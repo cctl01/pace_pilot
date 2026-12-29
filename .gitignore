@@ -1,0 +1,20 @@
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Node / export
+node_modules/
+
+# Secrets — never commit a real token
+.env
+*.env
+
+# Runtime state
+profiles.db
+profiles.db-journal
+
+# Generated snapshot (regenerate with `npm run export`;
+# commit explicitly with `git add -f data/` if shipping a snapshot)
+data/*.json

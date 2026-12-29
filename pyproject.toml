@@ -1,0 +1,16 @@
+[project]
+name = "zwift-discord-bot"
+version = "0.1.0"
+description = "Zwift route, pacing and bike-choice Discord bot"
+requires-python = ">=3.12"
+dependencies = [
+    "discord-py>=2.7.1",
+    "matplotlib>=3.11.2",
+]
+
+[dependency-groups]
+dev = ["pytest>=8"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
