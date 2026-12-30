@@ -21,19 +21,16 @@ import matplotlib.pyplot as plt  # noqa: E402
 from matplotlib.collections import LineCollection  # noqa: E402
 from matplotlib.patches import Circle, FancyBboxPatch, Rectangle  # noqa: E402
 
-from .charts import GRADIENT_BUCKETS, _decimate, gradient_color  # noqa: E402
+from .charts import (BACKGROUND, GRID, INK, MUTED, NAVY, ORANGE,  # noqa: E402
+                     _decimate, gradient_color)
 
 DEFAULT_LOGO_PATH = Path(__file__).resolve().parent.parent.parent / "vac.jpeg"
 
-NAVY = "#24304d"
-INK = "#1c2433"
-MUTED = "#6b7686"
-BG = "#f4f6f8"
+BG = BACKGROUND
 CARD = "#ffffff"
-GREEN = "#4daf4a"
 
 SURFACE_COLORS = {
-    "Tarmac": "#9aa5b1", "Dirt": "#8a6d3b", "Gravel": "#a08c5b",
+    "Tarmac": "#526893", "Dirt": "#8a6d3b", "Gravel": "#a08c5b",
     "Brick": "#7d6b8f", "Wood": "#6b8f71", "Grass": "#7cb342",
     "Cobbles": "#6e7f8a", "Snow": "#cfe3f5", "Sand": "#e3c878",
 }
@@ -80,7 +77,7 @@ def _surface_runs(preprocessed_segments: list[dict]) -> list[tuple[float, float,
     return [(s, e, surf) for s, e, surf in runs]
 
 
-def _card(ax, x: float, y: float, w: float, h: float, accent: str = GREEN) -> None:
+def _card(ax, x: float, y: float, w: float, h: float, accent: str = ORANGE) -> None:
     ax.add_patch(FancyBboxPatch(
         (x, y), w, h, boxstyle="round,pad=0.008,rounding_size=0.02",
         facecolor=CARD, edgecolor="#d8dee6", linewidth=1, transform=ax.transAxes,
@@ -91,12 +88,12 @@ def _card(ax, x: float, y: float, w: float, h: float, accent: str = GREEN) -> No
 
 def _number_badge(ax, x: float, y: float, number: int, *, data: bool = False) -> None:
     if data:
-        ax.scatter([x], [y], s=200, color=GREEN, edgecolors="white", linewidths=1.5,
+        ax.scatter([x], [y], s=200, color=ORANGE, edgecolors="white", linewidths=1.5,
                    zorder=6, clip_on=False)
         ax.text(x, y, str(number), ha="center", va="center", color="white",
                 fontsize=8.5, fontweight="bold", zorder=7, clip_on=False)
     else:
-        ax.add_patch(Circle((x, y), 0.028, facecolor=GREEN, edgecolor="white",
+        ax.add_patch(Circle((x, y), 0.028, facecolor=ORANGE, edgecolor="white",
                             linewidth=1.5, transform=ax.transAxes, clip_on=False, zorder=6))
         ax.text(x, y, str(number), ha="center", va="center", color="white",
                 fontsize=9, fontweight="bold", transform=ax.transAxes, zorder=7)
@@ -111,7 +108,7 @@ def _header(fig, overview: dict, logo_path: Path | None) -> None:
         logo_ax = fig.add_axes([0.015, 0.905, 0.058, 0.093])
         logo_ax.axis("off")
         logo_ax.imshow(mpimg.imread(str(logo_path)))
-    ax.text(0.085, 0.72, "VACMASTERS  ·  ROUTEOVERZICHT", color="#9fb0cc",
+    ax.text(0.085, 0.72, "VACMASTERS  ·  ROUTEOVERZICHT", color="#ffad7d",
             fontsize=9, fontweight="bold", transform=ax.transAxes, va="center")
     ax.text(0.085, 0.32, overview["name"], color="white",
             fontsize=22 if len(overview["name"]) <= 18 else 18,
@@ -142,7 +139,7 @@ def _header(fig, overview: dict, logo_path: Path | None) -> None:
 def _map_panel(fig, overview: dict) -> None:
     ax = fig.add_axes([0.04, 0.315, 0.42, 0.535])
     ax.set_facecolor("white")
-    ax.grid(True, color="#e6ebf0", linewidth=0.8)
+    ax.grid(True, color=GRID, linewidth=0.8)
     ax.set_xticks([]); ax.set_yticks([])
     for spine in ax.spines.values():
         spine.set_color("#d8dee6")
@@ -215,7 +212,7 @@ def _right_panel(fig, overview: dict) -> None:
                 transform=ax.transAxes, va="center")
         if seg.get("type"):
             ax.text(x + 0.46 - 0.02, y + card_h * 0.68, seg["type"].upper(),
-                    ha="right", fontsize=7.5, fontweight="bold", color=GREEN,
+                    ha="right", fontsize=7.5, fontweight="bold", color=ORANGE,
                     transform=ax.transAxes, va="center")
 
     # Material card.
@@ -282,7 +279,7 @@ def _elevation_panel(fig, overview: dict) -> None:
         colors.append(gradient_color((altitude[hi - 1] - altitude[lo]) / run)
                       if run > 0 else gradient_color(0.0))
     for seg in overview["segments_on_route"]:
-        ax.axvspan(seg["from_km"], seg["to_km"], color=GREEN, alpha=0.10, zorder=0)
+        ax.axvspan(seg["from_km"], seg["to_km"], color=ORANGE, alpha=0.10, zorder=0)
     baseline = min(0.0, min(altitude))
     for (x0, y0, x1, y1), color in zip(
         zip(distance_km, altitude, distance_km[1:], altitude[1:]), colors
@@ -298,7 +295,12 @@ def _elevation_panel(fig, overview: dict) -> None:
     pad = max(5.0, 0.14 * (max(altitude) - min(altitude) or 1))
     ax.set_ylim(min(altitude) - pad, max(altitude) + pad)
     ax.set_ylabel("Hoogte (m)", fontsize=9)
-    ax.grid(True, alpha=0.3)
+    ax.set_facecolor(CARD)
+    ax.set_axisbelow(True)
+    ax.grid(axis="y", color=GRID, linewidth=0.8)
+    ax.tick_params(colors=MUTED, length=0, pad=5)
+    for spine in ax.spines.values():
+        spine.set_visible(False)
     ax.set_title("HOOGTEPROFIEL", loc="right", fontsize=10, fontweight="bold",
                  color=INK, pad=6)
     for seg in overview["segments_on_route"]:

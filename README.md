@@ -17,6 +17,8 @@ Commands:
 
 The bot never touches the network at runtime. All route/bike data comes
 from a local snapshot in `data/`, produced by the Phase 1 export.
+Charts use a navy-and-orange team-inspired palette; elevation colors
+continue to indicate gradient bands.
 
 ## Fresh-clone setup
 

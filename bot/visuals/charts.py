@@ -20,10 +20,38 @@ from matplotlib.lines import Line2D  # noqa: E402
 MAX_POINTS = 1200
 DPI = 150
 
+NAVY = "#101f59"
+ORANGE = "#f36a21"
+INK = "#1c2940"
+MUTED = "#65738a"
+BACKGROUND = "#f3f6fa"
+GRID = "#e3e9f1"
+
+
+def _figure(title: str, section: str, subtitle: str = "", *, figsize=(10, 4.8)):
+    fig, ax = plt.subplots(figsize=figsize, facecolor=BACKGROUND)
+    fig.subplots_adjust(left=0.10, right=0.95, bottom=0.17, top=0.68)
+    fig.text(0.10, 0.94, section.upper(), color=ORANGE, fontsize=9,
+             fontweight="bold", va="top")
+    fig.text(0.10, 0.87, title, color=NAVY, fontsize=18,
+             fontweight="bold", va="top")
+    if subtitle:
+        fig.text(0.10, 0.79, subtitle, color=MUTED, fontsize=9, va="top",
+                 linespacing=1.5)
+    ax.set_facecolor("white")
+    ax.set_axisbelow(True)
+    ax.grid(axis="y", color=GRID, linewidth=0.8)
+    ax.tick_params(colors=MUTED, labelsize=9, length=0, pad=7)
+    for spine in ax.spines.values():
+        spine.set_visible(False)
+    ax.xaxis.label.set_color(INK)
+    ax.yaxis.label.set_color(INK)
+    return fig, ax
+
 
 def _png(fig) -> io.BytesIO:
     buf = io.BytesIO()
-    fig.savefig(buf, format="png", dpi=DPI, bbox_inches="tight")
+    fig.savefig(buf, format="png", dpi=DPI, bbox_inches="tight", facecolor=fig.get_facecolor())
     plt.close(fig)
     buf.seek(0)
     return buf
@@ -37,9 +65,9 @@ def _decimate(values, max_points: int = MAX_POINTS):
 
 
 def _no_stream_figure(title: str, meta: Mapping | None) -> io.BytesIO:
-    fig, ax = plt.subplots(figsize=(10, 3.5))
+    fig, ax = _figure(title, "Route data", figsize=(10, 3.5))
     ax.axis("off")
-    lines = [title, "", "No stream data for this entry — geometry unavailable."]
+    lines = ["No stream data for this entry — geometry unavailable."]
     if meta:
         if meta.get("distance") is not None:
             lines.append(f"Metadata distance: {meta['distance']} km")
@@ -47,7 +75,8 @@ def _no_stream_figure(title: str, meta: Mapping | None) -> io.BytesIO:
             lines.append(f"Metadata elevation: {meta['elevation']} m")
         if meta.get("world"):
             lines.append(f"World: {meta['world']}")
-    ax.text(0.5, 0.5, "\n".join(lines), ha="center", va="center", fontsize=12)
+    ax.text(0.02, 0.85, "\n".join(lines), ha="left", va="top", fontsize=11,
+            color=INK, linespacing=1.6, transform=ax.transAxes)
     return _png(fig)
 
 
@@ -84,7 +113,10 @@ def elevation_profile(stream: Mapping | None, title: str,
     distance_km = [d / 1000.0 for d in distance_m]
     altitude = _decimate(list(stream["altitude"]))
     gain = sum(max(0.0, b - a) for a, b in zip(altitude, altitude[1:]))
-    fig, ax = plt.subplots(figsize=(10, 4))
+    subtitle = (f"{distance_km[-1]:.2f} km  ·  gain {gain:.0f} m  ·  "
+                f"{altitude[0]:.0f} → {altitude[-1]:.0f} m")
+    fig, ax = _figure(title, "Elevation profile", subtitle, figsize=(10, 5.3))
+    fig.subplots_adjust(bottom=0.23)
     # Colour by gradient smoothed over a 15-point window: raw per-point
     # gradients jitter around band thresholds and look striped.
     half = 7
@@ -105,20 +137,17 @@ def elevation_profile(stream: Mapping | None, title: str,
         [(x0, y0), (x1, y1)]
         for x0, y0, x1, y1 in zip(distance_km, altitude, distance_km[1:], altitude[1:])
     ]
-    ax.add_collection(LineCollection(segments, colors=colors, linewidth=2.5))
+    ax.add_collection(LineCollection(segments, colors=colors, linewidth=3))
     ax.set_xlim(distance_km[0], distance_km[-1])
     ax.set_ylim(min(altitude), max(altitude))
     ax.set_xlabel("Distance (km)")
     ax.set_ylabel("Elevation (m)")
-    ax.set_title(f"{title} — elevation profile\n"
-                 f"{distance_km[-1]:.2f} km · gain {gain:.0f} m · "
-                 f"{altitude[0]:.0f} → {altitude[-1]:.0f} m")
     ax.legend(
         handles=[Line2D([0], [0], color=color, linewidth=3, label=label)
                  for _upper, color, label in GRADIENT_BUCKETS],
-        title="Gradient", loc="best", fontsize=8,
+        loc="upper center", bbox_to_anchor=(0.5, -0.22), ncol=3, fontsize=8,
+        frameon=False, labelcolor=INK, columnspacing=1.5,
     )
-    ax.grid(True, alpha=0.3)
     return _png(fig)
 
 
@@ -130,15 +159,15 @@ def schematic_map(stream: Mapping | None, title: str,
     latlng = _decimate(list(stream["latlng"]))
     lats = [p[0] for p in latlng]
     lngs = [p[1] for p in latlng]
-    fig, ax = plt.subplots(figsize=(8, 6))
-    ax.plot(lngs, lats, linewidth=1.2)
-    ax.scatter([lngs[0]], [lats[0]], color="green", zorder=5, label="Start")
-    ax.scatter([lngs[-1]], [lats[-1]], color="red", zorder=5, label="Finish")
+    fig, ax = _figure(title, "Schematic map", "Route trace · no basemap", figsize=(8, 6))
+    ax.plot(lngs, lats, color=NAVY, linewidth=3, solid_capstyle="round")
+    ax.scatter([lngs[0]], [lats[0]], color=ORANGE, edgecolors="white",
+               linewidths=1.5, s=90, zorder=5, label="Start")
+    ax.scatter([lngs[-1]], [lats[-1]], color=NAVY, edgecolors="white",
+               linewidths=1.5, s=90, marker="s", zorder=6, label="Finish")
     ax.set_xlabel("Longitude")
     ax.set_ylabel("Latitude")
-    ax.set_title(f"{title} — schematic map")
-    ax.legend()
-    ax.grid(True, alpha=0.3)
+    ax.legend(loc="upper right", frameon=False, labelcolor=INK, fontsize=9)
     return _png(fig)
 
 
@@ -159,39 +188,48 @@ def pacing_chart(sim: Mapping, title: str) -> io.BytesIO:
         distance_km.append(cumulative)
         speeds.append(seg["speed_mps"] * 3.6)
         powers.append(seg["power_w"])
-    fig, ax = plt.subplots(figsize=(10, 4))
-    ax.plot(distance_km, speeds, label="Speed (km/h)", linewidth=1.2)
-    ax.set_xlabel("Distance (km)")
-    ax.set_ylabel("Speed (km/h)")
-    ax2 = ax.twinx()
-    ax2.plot(distance_km, powers, color="tab:orange", label="Power (W)", linewidth=1.2)
-    ax2.set_ylabel("Power (W)")
     subtitle = (f"{sim['avg_speed_kmh']:.1f} km/h avg · {sim['power_w']:.0f} W base "
                 f"({sim['fraction_ftp']:.0%} FTP, {sim['mode']} mode)")
     if sim.get("surge"):
         s = sim["surge"]
-        subtitle += (f" · surge {s['duration_s']:.0f}s @ {s['power_w']:.0f} W "
+        subtitle += (f"\nSurge {s['duration_s']:.0f}s @ {s['power_w']:.0f} W "
                      f"saves {s['time_saved_s']:.1f}s")
-    ax.set_title(f"{title} — pacing\n{subtitle}")
-    ax.grid(True, alpha=0.3)
+    fig, ax = _figure(title, "Pacing", subtitle)
+    fig.subplots_adjust(bottom=0.25, top=0.63 if sim.get("surge") else 0.68)
+    speed_line, = ax.plot(distance_km, speeds, color=NAVY, label="Speed (km/h)", linewidth=2.2)
+    ax.set_xlabel("Distance (km)")
+    ax.set_ylabel("Speed (km/h)", color=NAVY)
+    ax2 = ax.twinx()
+    power_line, = ax2.plot(distance_km, powers, color=ORANGE, label="Power (W)", linewidth=2)
+    ax2.set_ylabel("Power (W)", color=ORANGE)
+    ax2.tick_params(colors=ORANGE, labelsize=9, length=0, pad=7)
+    for spine in ax2.spines.values():
+        spine.set_visible(False)
+    ax.legend(handles=[speed_line, power_line], loc="upper center",
+              bbox_to_anchor=(0.5, -0.22), ncol=2, frameon=False,
+              fontsize=9, labelcolor=INK)
     return _png(fig)
 
 
 def surface_breakdown(surface_km: Mapping[str, float] | None, title: str) -> io.BytesIO:
     """Horizontal bar chart of distance per surface (km + %)."""
     if not surface_km:
-        fig, ax = plt.subplots(figsize=(8, 3))
+        fig, ax = _figure(title, "Surface breakdown", figsize=(8, 3.5))
         ax.axis("off")
-        ax.text(0.5, 0.5, f"{title}\nNo surface data available.",
-                ha="center", va="center", fontsize=12)
+        ax.text(0.02, 0.85, "No surface data available.", ha="left", va="top",
+                fontsize=11, color=INK, transform=ax.transAxes)
         return _png(fig)
     items = sorted(surface_km.items(), key=lambda kv: -kv[1])
-    total = sum(v for _, v in items) or 1.0
-    fig, ax = plt.subplots(figsize=(8, max(3.0, 0.55 * len(items) + 1.5)))
-    ax.barh([k for k, _ in items][::-1], [v for _, v in items][::-1])
+    total = sum(v for _, v in items)
+    scale = total or 1.0
+    fig, ax = _figure(title, "Surface breakdown", f"{total:.2f} km total",
+                      figsize=(8, max(4.0, 0.55 * len(items) + 2.8)))
+    ax.barh([k for k, _ in items][::-1], [v for _, v in items][::-1],
+            color=NAVY, height=0.55)
     for y, (name, km) in enumerate(items[::-1]):
-        ax.text(km + total * 0.01, y, f"{km:.2f} km ({km / total:.0%})", va="center")
+        ax.text(km + scale * 0.01, y, f"{km:.2f} km  ({km / scale:.0%})",
+                va="center", color=INK, fontsize=9)
     ax.set_xlabel("Distance (km)")
-    ax.set_title(f"{title} — surface breakdown")
-    ax.set_xlim(0, total * 1.25)
+    ax.grid(False)
+    ax.set_xlim(0, scale * 1.35)
     return _png(fig)
