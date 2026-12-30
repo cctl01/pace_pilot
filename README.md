@@ -66,8 +66,8 @@ guild is faster (see `bot/main.py`).
 1. https://discord.com/developers/applications → New Application.
    (This project uses application ID `1587078064716648561`.)
 2. Bot → Reset Token, copy it into `DISCORD_TOKEN` (locally only).
-3. Bot → Privileged Gateway Intents: none are required — slash commands
-   only, no message-content intent.
+3. Bot → Privileged Gateway Intents: enable **Server Members Intent** so
+   the bot receives member-removal events. Message-content intent is not needed.
 4. OAuth2 → URL Generator: scope `applications.commands`, no bot
    permissions needed. Invite with that URL to your test server.
 
@@ -136,4 +136,8 @@ bot/main.py                    entry point (DISCORD_TOKEN env var only)
 
 Profiles are stored in `profiles.db` (SQLite, git-ignored), created on
 first use. Missing profile → commands reply asking for `/profile set`
-first. Routes without a stream render metadata-only visuals.
+first. When a member leaves or is removed from any server using the bot,
+their shared profile is deleted, including for any other servers. This
+requires the Server Members Intent and only happens for removal events
+received while the bot is connected; missed departures are not reconciled.
+Routes without a stream render metadata-only visuals.

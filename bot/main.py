@@ -12,11 +12,13 @@ import discord
 from discord.ext import commands
 
 from bot.catalog import load_catalog
-from bot.commands.handlers import DATA_DIR
+from bot.commands.handlers import DATA_DIR, DB_PATH
+from bot.store import delete_profile
 
 
 def build_bot() -> commands.Bot:
     intents = discord.Intents.default()
+    intents.members = True
     bot = commands.Bot(command_prefix="!", intents=intents)
     bot.catalog = load_catalog(DATA_DIR)  # type: ignore[attr-defined]
 
@@ -24,6 +26,10 @@ def build_bot() -> commands.Bot:
     async def on_ready() -> None:
         await bot.tree.sync()
         print(f"Logged in as {bot.user} (catalog: {DATA_DIR})")
+
+    @bot.event
+    async def on_raw_member_remove(payload: discord.RawMemberRemoveEvent) -> None:
+        delete_profile(DB_PATH, payload.user.id)
 
     return bot
 

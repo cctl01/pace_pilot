@@ -64,6 +64,12 @@ def get_profile(db_path: str | Path, user_id: int) -> dict | None:
     return dict(row) if row else None
 
 
+def delete_profile(db_path: str | Path, user_id: int) -> None:
+    """Delete a rider profile if one exists."""
+    with _connect(db_path) as conn:
+        conn.execute("DELETE FROM profiles WHERE user_id = ?", (int(user_id),))
+
+
 def profile_to_rider(profile: dict) -> Rider:
     return Rider(
         weight_kg=float(profile["weight_kg"]),

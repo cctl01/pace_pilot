@@ -7,8 +7,28 @@ done manually per README.md.
 """
 import asyncio
 import os
+from types import SimpleNamespace
 
 import pytest
+
+
+def test_member_removal_deletes_only_departing_users_profile(tmp_path, monkeypatch):
+    from bot import main
+    from bot.store import get_profile, set_profile
+
+    db = tmp_path / "profiles.db"
+    monkeypatch.setattr(main, "DB_PATH", db)
+    monkeypatch.setattr(main, "load_catalog", lambda _: {})
+    set_profile(db, 42, 75, 183, 250)
+    set_profile(db, 43, 80, 180, 300)
+    bot = main.build_bot()
+    assert bot.intents.members
+
+    asyncio.run(bot.on_raw_member_remove(SimpleNamespace(user=SimpleNamespace(id=42))))
+    assert get_profile(db, 42) is None
+    assert get_profile(db, 43) is not None
+    asyncio.run(bot.on_raw_member_remove(SimpleNamespace(user=SimpleNamespace(id=42))))
+    assert get_profile(db, 43) is not None
 
 
 def test_bot_builds_and_cog_loads():
